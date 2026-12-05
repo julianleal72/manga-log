@@ -176,7 +176,7 @@ textarea.input{min-height:90px;resize:vertical}
   <section id="view-settings" class="hidden">
     <div class="panel">
       <h2>Backup</h2>
-      <p class="muted small">Your library lives only in this browser on this device. Export a backup regularly (e.g. save it to iCloud Drive / Files).</p>
+      <p class="muted small">Your library lives in this browser on this device. Export a backup regularly (e.g. save it to iCloud Drive / Files).</p>
       <div class="row" style="flex-wrap:wrap">
         <button class="btn primary" id="exportBtn">Export JSON</button>
         <button class="btn" id="exportCsvBtn">Export CSV</button>
@@ -184,6 +184,18 @@ textarea.input{min-height:90px;resize:vertical}
         <input type="file" id="importFile" accept=".json,application/json,.csv,text/csv" class="hidden">
       </div>
       <p class="muted small" id="lastBackup"></p>
+    </div>
+    <div class="panel">
+      <h2>Sync</h2>
+      <p class="muted small">Copies this library to a private GitHub gist so your phone and your other devices stay in step. The token stays in this browser.</p>
+      <label class="f" for="syncToken">GitHub personal access token</label>
+      <input class="input" id="syncToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…">
+      <p class="muted small">Classic token with only the gist scope. <a href="https://github.com/settings/tokens/new?scopes=gist&description=Manga%20Log%20sync" target="_blank" rel="noopener">Create a token</a></p>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="btn primary" id="syncConnectBtn">Connect</button>
+        <button class="btn" id="syncNowBtn" disabled>Sync now</button>
+      </div>
+      <p class="muted small" id="syncStatus" aria-live="polite">Not connected.</p>
     </div>
     <div class="panel">
       <h2>Catalogue matching</h2>
@@ -227,6 +239,13 @@ textarea.input{min-height:90px;resize:vertical}
 /* ======================= Constants ======================= */
 const STORE_KEY = 'mangaLog.v1';
 const PREF_KEY = 'mangaLog.prefs.v1';
+const SYNC_TOKEN_KEY = 'mangaLog.sync.token';
+const SYNC_GIST_KEY = 'mangaLog.sync.gistId';
+const SYNC_UPDATED_KEY = 'mangaLog.sync.updatedAt';
+const SYNC_LAST_KEY = 'mangaLog.sync.lastAt';
+const SYNC_ERROR_KEY = 'mangaLog.sync.error';
+const SYNC_FILE = 'manga-log.json';
+const SYNC_PUSH_DELAY = 3000;
 const TENRAI_API = 'https://api.tenrai.org/v1';
 const STATUSES = [
   {id:'reading', label:'Reading'},
@@ -244,6 +263,11 @@ const STATUS_LABEL = Object.fromEntries(STATUSES.map(s=>[s.id,s.label]));
 let library = [];
 let prefs = {view:'grid', sort:'added_desc', status:'all', type:'all', theme:'auto', source:'auto', lastBackup:null};
 let currentView = 'library';
+let tokenOverride = '';
+let syncBusy = false;
+let syncDirty = false;
+let syncGen = 0;
+let syncPushTimer = null;
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -256,9 +280,12 @@ function load(){
   try { const d = JSON.parse(localStorage.getItem(STORE_KEY)||'null'); if (d && Array.isArray(d.items)) library = d.items.map(sanitizeEntry).filter(Boolean); } catch(e){ console.error(e); }
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREF_KEY)||'{}')); } catch(e){}
 }
-function save(){
+function save(fromRemote){
   try { localStorage.setItem(STORE_KEY, JSON.stringify({version:1, items:library})); }
-  catch(e){ toast('⚠️ Storage full — export a backup and remove uploaded covers'); console.error(e); }
+  catch(e){ toast('⚠️ Storage full — export a backup and remove uploaded covers'); console.error(e); return; }
+  if (fromRemote) return;
+  try { localStorage.setItem(SYNC_UPDATED_KEY, new Date().toISOString()); } catch(e){}
+  scheduleSyncPush();
 }
 function savePrefs(){ try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch(e){} }
 
@@ -936,6 +963,9 @@ function toCSV(items){
   const q = v => { v = Array.isArray(v) ? v.join('; ') : (v ?? ''); v = String(v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
   return [CSV_COLUMNS.join(','), ...items.map(e=>CSV_COLUMNS.map(c=>q(e[c])).join(','))].join('\n');
 }
+function rawBackupItems(d){
+  return Array.isArray(d) ? d : (d.items || d.library || d.manga || d.entries || []);
+}
 $('#exportBtn').onclick=()=>{
   download(`manga-log-backup-${today()}.json`, toJSON(), 'application/json');
   prefs.lastBackup = new Date().toISOString(); savePrefs(); renderSettings(); toast('Backup downloaded');
@@ -948,7 +978,7 @@ $('#importFile').onchange=async ()=>{
     let text = await f.text(); if (text.charCodeAt(0)===0xFEFF) text = text.slice(1);
     let items;
     if (/\.csv$/i.test(f.name) || !/^\s*[\[{]/.test(text)) items = parseCSV(text);
-    else { const d = JSON.parse(text); items = Array.isArray(d) ? d : (d.items || d.library || d.manga || d.entries || []); }
+    else { const d = JSON.parse(text); items = rawBackupItems(d); }
     const incoming = items.map(sanitizeEntry).filter(Boolean);
     if (!incoming.length){ toast('No manga found in that file'); return; }
     const replace = library.length && confirm(`Found ${incoming.length} entries.\n\nOK = REPLACE your current library (${library.length})\nCancel = MERGE (skip duplicates)`);
@@ -1059,6 +1089,7 @@ function renderSettings(){
   const un = library.filter(e=>!e.matched).length;
   $('#unmatchedInfo').textContent = un ? `${un} title${un===1?'':'s'} not yet matched to the catalogue (no cover/details).` : 'All titles are matched.';
   $('#lastBackup').textContent = prefs.lastBackup ? `Last backup: ${new Date(prefs.lastBackup).toLocaleString()}` : 'No backup exported yet.';
+  renderSyncStatus();
 }
 $('#srcSel').onchange=()=>{ prefs.source=$('#srcSel').value; savePrefs(); };
 $('#themeSeg').addEventListener('click', ev=>{ const b=ev.target.closest('button'); if(!b) return; prefs.theme=b.dataset.v; savePrefs(); applyTheme(); renderSettings(); });
@@ -1106,12 +1137,352 @@ $('#libList').addEventListener('keydown', ev=>{ if (ev.key==='Enter'){ const c=e
 function debounce(fn, ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; }
 let toastT; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'), 2600); }
 
+/* ======================= GitHub gist sync ======================= */
+/* Token and gist id live only in localStorage. Never log the token. */
+function syncToken(){
+  if (tokenOverride) return tokenOverride;
+  try { return localStorage.getItem(SYNC_TOKEN_KEY) || ''; } catch(e){ return ''; }
+}
+function syncGistId(){
+  try { return localStorage.getItem(SYNC_GIST_KEY) || ''; } catch(e){ return ''; }
+}
+function typedToken(){ return ($('#syncToken').value || '').replace(/\s+/g, ''); }
+function timeMs(v){
+  if (typeof v !== 'string' || !v) return 0;
+  const n = Date.parse(v);
+  return Number.isNaN(n) ? 0 : n;
+}
+function localUpdatedAt(){
+  try {
+    const stored = localStorage.getItem(SYNC_UPDATED_KEY);
+    if (stored) return stored;
+  } catch(e){}
+  let max = '';
+  for (const e of library){
+    const t = (e && (e.updatedAt || e.addedAt)) || '';
+    if (t > max) max = t;
+  }
+  return max;
+}
+function ensureStamp(){
+  try {
+    if (!localStorage.getItem(SYNC_UPDATED_KEY)) localStorage.setItem(SYNC_UPDATED_KEY, localUpdatedAt() || new Date().toISOString());
+  } catch(e){}
+}
+function alignStamp(remoteAt){
+  if (timeMs(remoteAt) > timeMs(localUpdatedAt())){
+    try { localStorage.setItem(SYNC_UPDATED_KEY, remoteAt); } catch(e){}
+  } else ensureStamp();
+}
+function forceStampAfter(remoteAt){
+  let ms = Date.now();
+  const remoteMs = timeMs(remoteAt);
+  if (remoteMs && ms <= remoteMs) ms = remoteMs + 1000;
+  try { localStorage.setItem(SYNC_UPDATED_KEY, new Date(ms).toISOString()); } catch(e){}
+}
+function canonItems(items){
+  return JSON.stringify((items || []).map(row => {
+    if (!row || typeof row !== 'object') return row;
+    const o = {};
+    Object.keys(row).sort().forEach(k => { o[k] = row[k]; });
+    return o;
+  }));
+}
+function libraryDiffers(remoteItems){
+  if (!Array.isArray(remoteItems)) return true;
+  const remote = remoteItems.map(sanitizeEntry).filter(Boolean);
+  return canonItems(library) !== canonItems(remote);
+}
+function cleanSyncError(err){
+  let msg = 'Sync failed';
+  if (err && err.name === 'AbortError') msg = 'Sync timed out';
+  else if (!navigator.onLine) msg = 'Offline';
+  else if (err instanceof TypeError) msg = 'Offline or GitHub unreachable';
+  else if (err && err.message) msg = err.message;
+  const token = syncToken();
+  if (token && msg.indexOf(token) !== -1) msg = msg.split(token).join('…');
+  return msg;
+}
+function markSyncError(msg){
+  try { localStorage.setItem(SYNC_ERROR_KEY, msg); } catch(e){}
+  console.warn('Manga Log sync:', msg);
+  renderSyncStatus();
+}
+function markSyncOk(){
+  try {
+    localStorage.removeItem(SYNC_ERROR_KEY);
+    localStorage.setItem(SYNC_LAST_KEY, new Date().toISOString());
+  } catch(e){}
+  renderSyncStatus();
+}
+function renderSyncStatus(){
+  const el = $('#syncStatus');
+  if (!el) return;
+  const connected = !!(syncToken() && syncGistId());
+  let err = '';
+  let last = '';
+  try { err = localStorage.getItem(SYNC_ERROR_KEY) || ''; last = localStorage.getItem(SYNC_LAST_KEY) || ''; } catch(e){}
+  if (syncBusy) el.textContent = 'Syncing…';
+  else if (err) el.textContent = err;
+  else if (connected && last) el.textContent = 'Last synced ' + new Date(last).toLocaleString();
+  else if (connected) el.textContent = 'Connected.';
+  else el.textContent = 'Not connected.';
+  el.style.color = (!syncBusy && err) ? 'var(--bad)' : '';
+  const connectBtn = $('#syncConnectBtn');
+  const nowBtn = $('#syncNowBtn');
+  const input = $('#syncToken');
+  if (connectBtn){
+    connectBtn.textContent = connected ? 'Disconnect' : 'Connect';
+    connectBtn.classList.toggle('primary', !connected);
+    connectBtn.disabled = syncBusy;
+  }
+  if (nowBtn) nowBtn.disabled = !connected || syncBusy;
+  if (input){
+    input.disabled = syncBusy;
+    if (document.activeElement !== input && input.value !== syncToken()) input.value = syncToken();
+  }
+}
+function syncPayloadObject(){
+  // library is the same object Export JSON writes, so the gist and a backup stay interchangeable.
+  return { version: 1, updatedAt: localUpdatedAt() || new Date().toISOString(), library: JSON.parse(toJSON()) };
+}
+async function githubFetch(url, opts){
+  const opt = opts || {};
+  const abs = /^https?:/i.test(url) ? url : ('https://api.github.com' + url);
+  const raw = abs.indexOf('://gist.githubusercontent.com/') !== -1;
+  const headers = raw
+    ? {Accept:'*/*'}
+    : {'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28'};
+  if (opt.body) headers['Content-Type'] = 'application/json';
+  const token = syncToken();
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    return await fetch(abs, {method: opt.method || 'GET', headers, body: opt.body, cache:'no-store', redirect:'follow', signal: ctrl.signal});
+  } finally { clearTimeout(timer); }
+}
+async function githubStatusError(res){
+  if (res.status === 401) return 'Token invalid or expired';
+  let detail = '';
+  try { const j = await res.json(); if (j && typeof j.message === 'string') detail = j.message; } catch(e){}
+  if (res.status === 404) return 'Sync gist not found';
+  if (res.status === 403 && /rate limit/i.test(detail)) return 'GitHub rate limit reached';
+  return 'GitHub HTTP ' + res.status;
+}
+async function listSyncGists(){
+  const all = [];
+  let url = 'https://api.github.com/gists?per_page=100';
+  const seen = new Set();
+  for (let n = 0; url && n < 30 && !seen.has(url); n++){
+    seen.add(url);
+    const res = await githubFetch(url);
+    if (!res.ok) throw new Error(await githubStatusError(res));
+    const batch = await res.json();
+    if (!Array.isArray(batch)) throw new Error('Unexpected response from GitHub');
+    all.push(...batch);
+    const link = res.headers.get('Link') || '';
+    const next = /<([^>]+)>;\s*rel="next"/.exec(link);
+    if (next) url = next[1];
+    else if (batch.length === 100){
+      const page = /[?&]page=(\d+)/.exec(url);
+      url = 'https://api.github.com/gists?per_page=100&page=' + (page ? (+page[1] + 1) : 2);
+    } else url = '';
+  }
+  return all;
+}
+function findSyncGist(gists){
+  return gists.find(g => g && g.files && g.files[SYNC_FILE]) || null;
+}
+async function gistFileText(file){
+  if (file && file.truncated !== true && typeof file.content === 'string') return file.content;
+  if (!file || !file.raw_url) throw new Error('Sync file was truncated');
+  const res = await githubFetch(file.raw_url);
+  if (!res.ok) throw new Error(await githubStatusError(res));
+  return await res.text();
+}
+async function readSyncPayload(id){
+  const res = await githubFetch('/gists/' + encodeURIComponent(id));
+  if (!res.ok) throw new Error(await githubStatusError(res));
+  const gist = await res.json();
+  const file = gist && gist.files && gist.files[SYNC_FILE];
+  if (!file) throw new Error('Sync gist has no manga-log.json');
+  const text = await gistFileText(file);
+  let payload;
+  try { payload = JSON.parse(text); }
+  catch(e){ throw new Error('Sync file is not valid JSON'); }
+  if (!payload || typeof payload !== 'object' || !payload.library || typeof payload.library !== 'object') throw new Error('Sync file is not a Manga Log backup');
+  return payload;
+}
+async function createSyncGist(){
+  const res = await githubFetch('/gists', {
+    method:'POST',
+    body: JSON.stringify({
+      description: 'Manga Log sync',
+      public: false,
+      files: { [SYNC_FILE]: { content: JSON.stringify(syncPayloadObject(), null, 2) } }
+    })
+  });
+  if (!res.ok) throw new Error(await githubStatusError(res));
+  const gist = await res.json();
+  if (!gist || !gist.id) throw new Error('GitHub did not return a gist id');
+  return gist;
+}
+async function writeSyncGist(id){
+  const res = await githubFetch('/gists/' + encodeURIComponent(id), {
+    method:'PATCH',
+    body: JSON.stringify({ files: { [SYNC_FILE]: { content: JSON.stringify(syncPayloadObject(), null, 2) } } })
+  });
+  if (!res.ok) throw new Error(await githubStatusError(res));
+}
+function applyRemoteLibrary(payload){
+  const raw = rawBackupItems(payload.library);
+  if (!Array.isArray(raw)) throw new Error('Sync file is not a Manga Log backup');
+  const incoming = raw.map(sanitizeEntry).filter(Boolean);
+  if (raw.length && !incoming.length) throw new Error('Sync file had no usable entries');
+  clearTimeout(syncPushTimer);
+  syncPushTimer = null;
+  library = incoming;
+  try { localStorage.setItem(SYNC_UPDATED_KEY, (typeof payload.updatedAt === 'string' && payload.updatedAt) || new Date().toISOString()); } catch(e){}
+  save(true);
+  closeSheet();
+  renderAll();
+  if (currentView === 'add' && lastResults.length) renderResults(lastResults, lastSrc);
+}
+function scheduleSyncPush(){
+  if (!syncToken() || !syncGistId()) return;
+  if (syncBusy){ syncDirty = true; return; }
+  clearTimeout(syncPushTimer);
+  syncPushTimer = setTimeout(() => { syncPushTimer = null; runReconcile(); }, SYNC_PUSH_DELAY);
+}
+async function reconcile(){
+  const gen = syncGen;
+  const id = syncGistId();
+  if (!syncToken() || !id) return;
+  const payload = await readSyncPayload(id);
+  if (gen !== syncGen) return;
+  const remoteMs = timeMs(payload.updatedAt);
+  const localMs = timeMs(localUpdatedAt());
+  const remoteRaw = rawBackupItems(payload.library);
+  if (remoteMs > localMs){
+    applyRemoteLibrary(payload);
+    return;
+  }
+  if (localMs > remoteMs || libraryDiffers(remoteRaw)){
+    if (localMs <= remoteMs) forceStampAfter(payload.updatedAt);
+    else ensureStamp();
+    if (gen !== syncGen) return;
+    await writeSyncGist(id);
+  }
+}
+async function runReconcile(){
+  if (!syncToken() || !syncGistId()) return;
+  if (syncBusy){ syncDirty = true; return; }
+  clearTimeout(syncPushTimer);
+  syncPushTimer = null;
+  const gen = syncGen;
+  syncBusy = true;
+  renderSyncStatus();
+  try {
+    await reconcile();
+    if (gen !== syncGen) return;
+    markSyncOk();
+  } catch(err){
+    if (gen !== syncGen) return;
+    markSyncError(cleanSyncError(err));
+  } finally {
+    if (gen !== syncGen) return;
+    syncBusy = false;
+    const again = syncDirty;
+    syncDirty = false;
+    renderSyncStatus();
+    if (again) scheduleSyncPush();
+  }
+}
+async function connectSync(){
+  if (syncBusy) return;
+  const typed = typedToken();
+  if (!typed){ markSyncError('Enter a personal access token'); return; }
+  syncBusy = true;
+  tokenOverride = typed;
+  renderSyncStatus();
+  try {
+    const existing = findSyncGist(await listSyncGists());
+    if (!existing){
+      ensureStamp();
+      const created = await createSyncGist();
+      localStorage.setItem(SYNC_TOKEN_KEY, typed);
+      localStorage.setItem(SYNC_GIST_KEY, created.id);
+      markSyncOk();
+      toast('Connected');
+      return;
+    }
+    const payload = await readSyncPayload(existing.id);
+    const remoteRaw = rawBackupItems(payload.library);
+    if (!Array.isArray(remoteRaw)) throw new Error('Sync file is not a Manga Log backup');
+    if (!library.length){
+      if (remoteRaw.length) applyRemoteLibrary(payload);
+      else alignStamp(payload.updatedAt);
+    } else if (libraryDiffers(remoteRaw)){
+      const useCloud = confirm('A Manga Log gist is already on this account and it differs from this device (' + remoteRaw.length + ' in the cloud, ' + library.length + ' here).\n\nOK = use the cloud copy\nCancel = upload this device\'s copy');
+      if (useCloud) applyRemoteLibrary(payload);
+      else { forceStampAfter(payload.updatedAt); await writeSyncGist(existing.id); }
+    } else alignStamp(payload.updatedAt);
+    localStorage.setItem(SYNC_TOKEN_KEY, typed);
+    localStorage.setItem(SYNC_GIST_KEY, existing.id);
+    markSyncOk();
+    toast('Connected');
+  } catch(err){
+    markSyncError(cleanSyncError(err));
+  } finally {
+    tokenOverride = '';
+    syncBusy = false;
+    renderSyncStatus();
+  }
+}
+function disconnectSync(){
+  syncGen++;
+  syncBusy = false;
+  syncDirty = false;
+  tokenOverride = '';
+  clearTimeout(syncPushTimer);
+  syncPushTimer = null;
+  try {
+    localStorage.removeItem(SYNC_TOKEN_KEY);
+    localStorage.removeItem(SYNC_GIST_KEY);
+    localStorage.removeItem(SYNC_ERROR_KEY);
+  } catch(e){}
+  const input = $('#syncToken');
+  if (input) input.value = '';
+  renderSyncStatus();
+  toast('Disconnected');
+}
+$('#syncConnectBtn').onclick = () => {
+  if (syncBusy) return;
+  if (syncToken() && syncGistId()) disconnectSync();
+  else connectSync();
+};
+$('#syncNowBtn').onclick = () => {
+  if (syncBusy) return;
+  const typed = typedToken();
+  if (typed && typed !== syncToken()){
+    try { localStorage.setItem(SYNC_TOKEN_KEY, typed); } catch(e){}
+  }
+  runReconcile();
+};
+renderSyncStatus();
+
 /* ======================= Boot ======================= */
 load(); applyTheme();
 $('#sort').value = prefs.sort;
 show('library');
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('./sw.js').catch(()=>{ /* single-file mode: no SW */ });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') runReconcile();
+});
+window.addEventListener('pageshow', ev => { if (ev.persisted) runReconcile(); });
+runReconcile();
 window.MangaLog = { get library(){ return library; }, catalogSearch, sanitizeEntry, parseCSV, toCSV, toJSON, sorted, classify, progressText, setPrefs:(p)=>{Object.assign(prefs,p);} };
 </script>
 </body>
