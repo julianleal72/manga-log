@@ -2,7 +2,7 @@
 // Cache names are mangalog-* on purpose. Anime Log lives on the same origin
 // (julianleal72.github.io) and uses animelog-* caches. Only Manga Log caches
 // are created or deleted here, so the two apps do not wipe each other.
-const SHELL = 'mangalog-shell-v1';
+const SHELL = 'mangalog-shell-v2';
 const ART = 'mangalog-art-v1';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
@@ -18,6 +18,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Gist sync: never cache api.github.com or the raw gist file. The token and library must not sit in the Cache API.
+  if (url.hostname === 'api.github.com' || url.hostname === 'gist.githubusercontent.com') return;
   // Catalogue APIs: always network (search needs to be live).
   if (/tenrai\.org|anilist\.co$/.test(url.hostname) && !req.destination.includes('image')) return;
   // Cover images: cache-first so your library looks right offline.
