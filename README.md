@@ -2,7 +2,7 @@
 
 A personal manga tracker that runs in the browser, including as an iPhone Home Screen app. It is the manga version of [Anime Log](https://github.com/julianleal72/anime-log): same library, search, bulk add, matching, stats, themes, and backup flow, with chapters and volumes instead of episodes.
 
-Your library stays on the phone. Nothing is uploaded.
+Your library stays in this browser. Sync can copy it to a private GitHub gist so your other devices show the same titles.
 
 ## What you can do
 
@@ -54,14 +54,29 @@ Everything is in this browser's `localStorage`:
 
 - `mangaLog.v1` — the library
 - `mangaLog.prefs.v1` — sort, theme, catalogue source, last backup
+- `mangaLog.sync.token` — GitHub token, only after Sync is connected
+- `mangaLog.sync.gistId` — the private gist that holds the library
+- `mangaLog.sync.updatedAt` — when this device's library last changed
+- `mangaLog.sync.lastAt` — last successful sync
+- `mangaLog.sync.error` — last sync error, cleared after a success
 
-The service worker caches `mangalog-shell-v1` (the app shell) and `mangalog-art-v1` (covers). Those names are not Anime Log's (`animeLog.v1`, `animelog-shell-v3`). Both apps can be installed on `julianleal72.github.io` without sharing a library. Manga Log never deletes Anime Log's caches.
+The service worker caches `mangalog-shell-v2` (the app shell) and `mangalog-art-v1` (covers). It does not cache `api.github.com` or `gist.githubusercontent.com`. Those names are not Anime Log's (`animeLog.v1`, `animelog-shell-v3`). Both apps can be installed on `julianleal72.github.io` without sharing a library. Manga Log never deletes Anime Log's caches.
 
 Export a JSON backup now and then and keep it in iCloud Drive or Files. CSV opens in a spreadsheet. Import accepts this app's own JSON (`{ "app": "Manga Log", "items": [ … ] }`) and its own CSV.
 
 CSV columns: `title`, `titleEnglish`, `titleJapanese`, `year`, `startDate`, `type`, `format`, `chapters`, `volumes`, `status`, `chapterProgress`, `volumeProgress`, `rating`, `favorite`, `startedAt`, `finishedAt`, `rereads`, `genres`, `authors`, `serialization`, `publishStatus`, `malId`, `anilistId`, `notes`.
 
 `type` is Series or One-shot. `format` is the raw publication (Manga, Manhwa, Light Novel, …). `chapters` and `volumes` are totals and may be empty.
+
+## Sync
+
+Settings → **Sync** keeps the library in a private GitHub gist so a phone and a desktop stay together. Create a classic personal access token with only the **gist** scope ([create one](https://github.com/settings/tokens/new?scopes=gist&description=Manga%20Log%20sync)), paste it, and tap **Connect**. The token stays in this browser. It is not written into the JSON backup, and the `mangaLog.sync.*` keys do not overlap Anime Log's `animeLog.*` keys.
+
+On connect, Manga Log looks through your gists for a file named `manga-log.json`. If there isn't one, it creates a private gist described as "Manga Log sync". If this device already has titles and they differ from the gist, it asks whether to keep the cloud copy or upload this device.
+
+Opening the app, or returning to the tab, pulls the gist. A change here is pushed a few seconds later. The newer `updatedAt` wins. Offline, the library still works on this device and the status line shows the error until the next try. A 401 means the token is invalid or expired: disconnect, paste a new token, and connect again.
+
+The gist file is `{ "version", "updatedAt", "library" }`. `library` is the same JSON **Export JSON** writes.
 
 ## Run it locally
 
