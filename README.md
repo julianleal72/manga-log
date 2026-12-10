@@ -10,7 +10,7 @@ Your library stays in this browser. Sync can copy it to a private GitHub gist so
 - Track two counters per title: **chapters** and **volumes**, each with its own total
 - Mark a title Reading, Plan to Read, Completed, On Hold, or Dropped
 - Rate it out of 10, write notes, set a favourite, and record when you started reading and when you finished, plus rereads
-- Bulk-add a list of titles. They show up immediately and pick up covers in the background
+- Bulk-add a list of titles. Each line is looked up first, then you review the match — cover, format, year, length, and authors — and drop or swap it before anything is saved
 - Add a title by hand (with a photo) when it is missing from the catalogues
 - Sort, filter, and search the library by title or author. Switch between grid and list
 - See stats for chapters read, volumes read, ratings, formats, and genres
@@ -62,7 +62,7 @@ Everything is in this browser's `localStorage`:
 - `mangaLog.sync.lastAt` — last successful sync
 - `mangaLog.sync.error` — last sync error, cleared after a success
 
-The service worker caches `mangalog-shell-v4` (the app shell) and `mangalog-art-v1` (covers). It does not cache `api.github.com` or `gist.githubusercontent.com`. Those names are not Anime Log's (`animeLog.v1`, `animelog-shell-v3`). Both apps can be installed on `julianleal72.github.io` without sharing a library. Manga Log never deletes Anime Log's caches.
+The service worker caches `mangalog-shell-v5` (the app shell) and `mangalog-art-v1` (covers). It does not cache `api.github.com` or `gist.githubusercontent.com`. Those names are not Anime Log's (`animeLog.v1`, `animelog-shell-v3`). Both apps can be installed on `julianleal72.github.io` without sharing a library. Manga Log never deletes Anime Log's caches.
 
 Export a JSON backup now and then and keep it in iCloud Drive or Files. CSV opens in a spreadsheet. Import accepts this app's own JSON (`{ "app": "Manga Log", "items": [ … ] }`) and its own CSV.
 
@@ -95,5 +95,5 @@ Then open `http://127.0.0.1:8080/`.
 ## Caveats
 
 - Covers come from MyAnimeList or AniList. They are usually the right art, not a guarantee of a particular edition
-- When a search is ambiguous, matching prefers a series over a one-shot, then the earliest publication. Use **Re-match** if a sequel or a novel adaptation was chosen
+- When a search is ambiguous, matching prefers a series over a one-shot, then the earliest publication. Bulk add shows that choice before saving, and **Wrong match?** lists other results from the same search. On a title already in the library, use **Re-match** if a sequel or a novel adaptation was chosen
 - Ongoing series often have no chapter or volume total. Fill the total in yourself when you know it
