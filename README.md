@@ -12,7 +12,7 @@ Your library stays in this browser. Sync can copy it to a private GitHub gist so
 - Rate it out of 10, write notes, set a favourite, and record when you started reading and when you finished, plus rereads
 - Bulk-add a list of titles. They show up immediately and pick up covers in the background
 - Add a title by hand (with a photo) when it is missing from the catalogues
-- Sort, filter, and search the library. Switch between grid and list
+- Sort, filter, and search the library by title or author. Switch between grid and list
 - See stats for chapters read, volumes read, ratings, formats, and genres
 - Export JSON or CSV, and import that file again later (replace or merge)
 
@@ -22,11 +22,13 @@ Remove a title from its own page. There is no button that deletes the whole libr
 
 Tenrai type `One-shot` and AniList format `ONE_SHOT` are stored as **One-shot**. Everything else (Manga, Manhwa, Manhua, Novel, Light Novel, Doujinshi) is stored as **Series**. The original name, such as Manhwa or Light Novel, is kept and shown as a small tag.
 
-Chapter and volume totals are often unknown. Berserk, for example, comes back with both totals empty. Leave them blank or type them in on the title. Progress reads **Ch 120** when there is no chapter total and **Ch 120 / 364** when there is one (volumes use **Vol 2** and **Vol 2 / 37**). A title is marked completed on its own only when a total exists and you reach it.
+Chapter and volume totals are often unknown. Berserk, for example, comes back with both totals empty. Leave them blank or type them in on the title. Progress shows the current count either way: **Ch 145** and **Vol 16** when a total is missing, and **Ch 145 / 364** and **Vol 16 / 37** when it is known. A missing total does not cap the +/− buttons. Tap the chapter or volume number to type it: Enter or leaving the field saves it, Esc cancels, and the usual save and sync still run. A title is marked completed on its own only when a total exists and you reach it.
 
 ## Catalogue
 
 Search uses one base URL, `https://api.tenrai.org/v1`, and calls `/manga?q=…&limit=…`. Tenrai is Jikan-v4-shaped MyAnimeList data, allows cross-origin requests, and allows 120 requests per minute. A 429 waits and retries. Each request times out after 9 seconds.
+
+The Add tab also searches authors with the same bars. On Tenrai that is `GET /people?q=…`, then `GET /people/{id}/manga` for the closest one or two names. On AniList it is a Staff search whose `staffMedia` is limited to `MANGA`. Those works are merged into the title results without duplicates, and each card shows the author. When the query is clearly a title, title matches stay first. The same 9 second timeout and AniList fallback apply.
 
 If Tenrai fails while the setting is **Auto**, Manga Log uses AniList (`type: MANGA`) for five minutes, then tries Tenrai again. The same title is recognised across the two sources by its MyAnimeList id (`idMal`). In Settings you can force **Tenrai only** or **AniList only**.
 
@@ -60,13 +62,15 @@ Everything is in this browser's `localStorage`:
 - `mangaLog.sync.lastAt` — last successful sync
 - `mangaLog.sync.error` — last sync error, cleared after a success
 
-The service worker caches `mangalog-shell-v2` (the app shell) and `mangalog-art-v1` (covers). It does not cache `api.github.com` or `gist.githubusercontent.com`. Those names are not Anime Log's (`animeLog.v1`, `animelog-shell-v3`). Both apps can be installed on `julianleal72.github.io` without sharing a library. Manga Log never deletes Anime Log's caches.
+The service worker caches `mangalog-shell-v3` (the app shell) and `mangalog-art-v1` (covers). It does not cache `api.github.com` or `gist.githubusercontent.com`. Those names are not Anime Log's (`animeLog.v1`, `animelog-shell-v3`). Both apps can be installed on `julianleal72.github.io` without sharing a library. Manga Log never deletes Anime Log's caches.
 
 Export a JSON backup now and then and keep it in iCloud Drive or Files. CSV opens in a spreadsheet. Import accepts this app's own JSON (`{ "app": "Manga Log", "items": [ … ] }`) and its own CSV.
 
 CSV columns: `title`, `titleEnglish`, `titleJapanese`, `year`, `startDate`, `type`, `format`, `chapters`, `volumes`, `status`, `chapterProgress`, `volumeProgress`, `rating`, `favorite`, `startedAt`, `finishedAt`, `rereads`, `genres`, `authors`, `serialization`, `publishStatus`, `malId`, `anilistId`, `notes`.
 
-`type` is Series or One-shot. `format` is the raw publication (Manga, Manhwa, Light Novel, …). `chapters` and `volumes` are totals and may be empty.
+`type` is Series or One-shot. `format` is the raw publication (Manga, Manhwa, Light Novel, …). `chapters` and `volumes` are totals and may be empty. `authors` is stored on each entry (up to eight names). Entries saved earlier without authors, but with a MyAnimeList or AniList id, are filled in quietly from the catalogue, one request at a time under the 120 per minute limit, and then saved so the next sync includes them.
+
+Sort **Author: A–Z** uses the first author's surname (or the name as stored, when it is a single word). Titles with no author stay at the bottom. The library search box matches those names as well as titles.
 
 ## Sync
 
