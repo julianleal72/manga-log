@@ -62,7 +62,7 @@ Everything is in this browser's `localStorage`:
 - `mangaLog.sync.lastAt` — last successful sync
 - `mangaLog.sync.error` — last sync error, cleared after a success
 
-The service worker caches `mangalog-shell-v3` (the app shell) and `mangalog-art-v1` (covers). It does not cache `api.github.com` or `gist.githubusercontent.com`. Those names are not Anime Log's (`animeLog.v1`, `animelog-shell-v3`). Both apps can be installed on `julianleal72.github.io` without sharing a library. Manga Log never deletes Anime Log's caches.
+The service worker caches `mangalog-shell-v4` (the app shell) and `mangalog-art-v1` (covers). It does not cache `api.github.com` or `gist.githubusercontent.com`. Those names are not Anime Log's (`animeLog.v1`, `animelog-shell-v3`). Both apps can be installed on `julianleal72.github.io` without sharing a library. Manga Log never deletes Anime Log's caches.
 
 Export a JSON backup now and then and keep it in iCloud Drive or Files. CSV opens in a spreadsheet. Import accepts this app's own JSON (`{ "app": "Manga Log", "items": [ … ] }`) and its own CSV.
 

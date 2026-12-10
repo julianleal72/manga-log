@@ -2,7 +2,7 @@
 // Cache names are mangalog-* on purpose. Anime Log lives on the same origin
 // (julianleal72.github.io) and uses animelog-* caches. Only Manga Log caches
 // are created or deleted here, so the two apps do not wipe each other.
-const SHELL = 'mangalog-shell-v3';
+const SHELL = 'mangalog-shell-v4';
 const ART = 'mangalog-art-v1';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
