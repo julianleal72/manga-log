@@ -83,10 +83,14 @@ nav.tabs button.on{color:var(--accent)}
 nav.tabs svg{width:24px;height:24px}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:none;align-items:flex-end;justify-content:center}
 .sheet-bg.open{display:flex}
-.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:14px 16px calc(24px + var(--safe-b));animation:up .22s ease}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:0;animation:up .22s ease}
 @media (min-width:700px){.sheet-bg{align-items:center}.sheet{border-radius:22px}}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
-.grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 10px}
+.sheet-bar{position:relative;flex:none;height:56px;background:var(--bg);z-index:2}
+.grab{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:40px;height:5px;border-radius:5px;background:var(--line);margin:0}
+.sheet-x{position:absolute;top:6px;right:10px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.sheet-x svg{width:24px;height:24px;display:block}
+.sheet-body{overflow:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;max-height:calc(92vh - 56px);padding:0 16px calc(24px + var(--safe-b))}
 .detail-head{display:flex;gap:14px}
 .detail-head .poster,.detail-head .ph{width:120px;flex:none;border-radius:12px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
@@ -997,7 +1001,14 @@ function applyMatch(e, r){
 }
 
 /* ======================= Sheets (modals) ======================= */
-function openSheet(html){ $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#sheetBg').classList.add('open'); $('#sheet').scrollTop = 0; document.body.style.overflow='hidden'; }
+function openSheet(html){
+  $('#sheet').innerHTML = '<div class="sheet-bar"><div class="grab"></div><button type="button" class="sheet-x" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sheet-body">' + html + '</div>';
+  $('#sheetClose').onclick = closeSheet;
+  $('#sheetBg').classList.add('open');
+  const body = $('#sheet').querySelector('.sheet-body');
+  if (body) body.scrollTop = 0;
+  document.body.style.overflow='hidden';
+}
 function closeSheet(){ $('#sheetBg').classList.remove('open'); document.body.style.overflow=''; }
 $('#sheetBg').addEventListener('click', ev => { if (ev.target.id==='sheetBg') closeSheet(); });
 document.addEventListener('keydown', ev => {
