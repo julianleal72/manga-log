@@ -91,6 +91,29 @@ nav.tabs svg{width:24px;height:24px}
 .sheet-x{position:absolute;top:6px;right:10px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);display:inline-flex;align-items:center;justify-content:center;padding:0}
 .sheet-x svg{width:24px;height:24px;display:block}
 .sheet-body{overflow:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;max-height:calc(92vh - 56px);padding:0 16px calc(24px + var(--safe-b))}
+.sheet-foot{flex:none;display:flex;gap:8px;align-items:center;padding:10px 16px calc(12px + var(--safe-b));border-top:1px solid var(--line);background:var(--bg);z-index:2}
+.sheet-foot .btn{min-height:44px}
+.sheet.has-foot .sheet-body{max-height:none;padding-bottom:12px}
+.bulk-row{padding:12px 0;border-bottom:1px solid var(--line)}
+.bulk-row.out{opacity:.48}
+.bulk-top{display:flex;gap:8px;align-items:flex-start}
+.bulk-check{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center}
+.bulk-check input{width:22px;height:22px;margin:0}
+.bulk-main{flex:1;min-width:0}
+.bulk-thumb{width:54px;flex:none}
+.bulk-thumb .poster,.bulk-thumb .ph{width:54px;border-radius:8px;font-size:9px}
+.bulk-x{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.bulk-x svg{width:22px;height:22px;display:block}
+.bulk-query,.bulk-title{overflow-wrap:anywhere}
+.bulk-query{color:var(--muted);font-size:12px}
+.bulk-title{font-weight:800;line-height:1.25}
+.bulk-flag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;margin:0 6px 4px 0;background:color-mix(in srgb, var(--warn) 32%, transparent)}
+.bulk-flag.bad{background:color-mix(in srgb, var(--bad) 30%, transparent)}
+.bulk-alts{margin-top:8px}
+.bulk-alts .result{min-width:0}
+.bulk-search{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:8px}
+.bulk-search .btn{align-self:flex-start;min-height:44px}
+.bulk-row .btn[data-undo]{min-height:44px}
 .detail-head{display:flex;gap:14px}
 .detail-head .poster,.detail-head .ph{width:120px;flex:none;border-radius:12px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
@@ -794,9 +817,9 @@ function filtered(){
     return titleHit || rawHit;
   });
 }
-function posterHTML(e, cls='poster'){
+function posterHTML(e, cls='poster', eager){
   return e.poster
-    ? `<img class="${cls}" src="${esc(e.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-t="${esc(e.title)}" onerror="imgFail(this)">`
+    ? `<img class="${cls}" src="${esc(e.poster)}" alt="" loading="${eager?'eager':'lazy'}" referrerpolicy="no-referrer" data-t="${esc(e.title)}" onerror="imgFail(this)">`
     : `<div class="ph">${esc(e.title)}</div>`;
 }
 function imgFail(img){ const d=document.createElement('div'); d.className='ph'; d.textContent=img.dataset.t||''; img.replaceWith(d); }
@@ -1001,15 +1024,27 @@ function applyMatch(e, r){
 }
 
 /* ======================= Sheets (modals) ======================= */
-function openSheet(html){
-  $('#sheet').innerHTML = '<div class="sheet-bar"><div class="grab"></div><button type="button" class="sheet-x" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sheet-body">' + html + '</div>';
+let sheetDismiss = null;
+function openSheet(html, opts){
+  opts = opts || {};
+  sheetDismiss = typeof opts.onDismiss === 'function' ? opts.onDismiss : null;
+  const foot = opts.footer ? `<div class="sheet-foot">${opts.footer}</div>` : '';
+  $('#sheet').classList.toggle('has-foot', !!foot);
+  $('#sheet').innerHTML = '<div class="sheet-bar"><div class="grab"></div><button type="button" class="sheet-x" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sheet-body">' + html + '</div>' + foot;
   $('#sheetClose').onclick = closeSheet;
   $('#sheetBg').classList.add('open');
   const body = $('#sheet').querySelector('.sheet-body');
   if (body) body.scrollTop = 0;
   document.body.style.overflow='hidden';
 }
-function closeSheet(){ $('#sheetBg').classList.remove('open'); document.body.style.overflow=''; }
+function closeSheet(){
+  const dismiss = sheetDismiss;
+  sheetDismiss = null;
+  $('#sheet').classList.remove('has-foot');
+  $('#sheetBg').classList.remove('open');
+  document.body.style.overflow='';
+  if (dismiss) dismiss();
+}
 $('#sheetBg').addEventListener('click', ev => { if (ev.target.id==='sheetBg') closeSheet(); });
 document.addEventListener('keydown', ev => {
   if (ev.key!=='Escape') return;
@@ -1252,12 +1287,12 @@ function resizeImage(file, maxW){
 
 /* ======================= Add view (catalogue search) ======================= */
 let lastResults = [], lastSrc = '', searchSeq = 0;
-function resultHTML(r, i, showIn=true){
+function resultHTML(r, i, showIn=true, eager){
   const ex = showIn && findInLibrary(r);
   const length = catalogLength(r);
   const author = r.authors && r.authors.length ? r.authors.slice(0,3).join(', ') : '';
   return `<button class="result" data-ri="${i}">
-    ${r.poster?`<img src="${esc(r.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-t="${esc(r.title)}" onerror="imgFail(this)">`:`<div class="ph">${esc(r.title)}</div>`}
+    ${r.poster?`<img src="${esc(r.poster)}" alt="" loading="${eager?'eager':'lazy'}" referrerpolicy="no-referrer" data-t="${esc(r.title)}" onerror="imgFail(this)">`:`<div class="ph">${esc(r.title)}</div>`}
     <div class="grow"><div class="t">${esc(r.title)}</div>
       ${author?`<div class="s">by ${esc(author)}</div>`:''}
       <div class="s">${esc(r.year||'—')} · ${esc(r.type||'')}${formatTag(r)}${length?' · '+esc(length):''}</div>
@@ -1387,11 +1422,11 @@ function parseCSV(text){
 function openBulkAdd(){
   openSheet(`
     <h2>Bulk add titles</h2>
-    <p class="muted small">Paste one title per line (e.g. from a spreadsheet). They're added instantly, then matched to the catalogue in the background to pull covers and details.</p>
+    <p class="muted small">Paste one title per line. Each line is looked up first. Nothing is saved until you confirm the matches.</p>
     <textarea class="input" id="bulkText" placeholder="Berserk&#10;Vagabond&#10;Goodnight Punpun"></textarea>
     <div class="row" style="margin-top:8px;flex-wrap:wrap">
       <select class="input" id="bulkStatus" style="width:auto" aria-label="Status for added titles"></select>
-      <button class="btn primary" id="bulkBtn">Add titles</button>
+      <button type="button" class="btn primary" id="bulkBtn">Review titles</button>
     </div>
     <p class="muted small" id="bulkMatchProgress"></p>
   `);
@@ -1401,13 +1436,303 @@ function openBulkAdd(){
   $('#bulkText').focus();
   $('#bulkBtn').onclick = addBulkTitles;
 }
+let bulkRows = [], bulkStatus = 'completed', bulkEpoch = 0, bulkSaving = false;
+function bulkGap(){ return (prefs.source==='anilist' || Date.now() < tenraiDownUntil) ? 900 : 1100; }
+function catalogKey(r){
+  if (!r) return '';
+  if (r.malId) return 'm'+r.malId;
+  if (r.anilistId) return 'a'+r.anilistId;
+  return 't'+norm(r.title);
+}
+function sameCatalog(a, b){ return !!a && !!b && catalogKey(a)===catalogKey(b); }
+function libraryHit(r){
+  if (!r) return null;
+  const byId = findInLibrary(r);
+  if (byId) return byId;
+  const titles = [r.title, r.titleEnglish, r.titleRomaji, r.titleJapanese].filter(Boolean).map(norm).filter(Boolean);
+  if (!titles.length) return null;
+  return library.find(e => {
+    const names = [e.title, e.titleEnglish, e.titleRomaji, e.titleJapanese].filter(Boolean).map(norm);
+    return names.some(n => titles.includes(n));
+  }) || null;
+}
+function makeBulkRow(query, items, match, error){
+  return {query, items: items||[], match: match||null, error: error||'', checked:false, removed:false, altsOpen:false, draft:query, searching:false, seq:0};
+}
+/* An earlier row that will be saved wins, so the same series is not added twice. */
+function blockingEarlier(row){
+  if (!row || !row.match) return false;
+  const key = catalogKey(row.match);
+  for (const other of bulkRows){
+    if (other===row) break;
+    if (other.removed || !other.checked || !other.match || libraryHit(other.match)) continue;
+    if (catalogKey(other.match)===key) return true;
+  }
+  return false;
+}
+function bulkWillAdd(row){
+  if (!row || row.removed || !row.checked || !row.match) return false;
+  if (libraryHit(row.match) || blockingEarlier(row)) return false;
+  return true;
+}
+function bulkAddCount(){ return bulkRows.filter(bulkWillAdd).length; }
+function settleBulkChecks(rows){
+  const seen = new Set();
+  for (const row of rows){
+    if (!row.match || libraryHit(row.match)){ row.checked = false; continue; }
+    const key = catalogKey(row.match);
+    if (seen.has(key)){ row.checked = false; continue; }
+    row.checked = true;
+    seen.add(key);
+  }
+}
+function bulkCounts(r){
+  const ch = knownTotal(r.chapters), vol = knownTotal(r.volumes);
+  return `${ch==null?'—':ch} ch · ${vol==null?'—':vol} vol`;
+}
+function bulkAuthors(r){
+  const names = (r.authors||[]).filter(Boolean);
+  return names.length ? names.join(', ') : 'Author unknown';
+}
+function bulkAlternatives(row){
+  const items = row.items || [];
+  const q = norm(row.query);
+  const names = r => [r.title, r.titleRomaji, r.titleEnglish, r.titleJapanese].filter(Boolean).map(norm);
+  const score = r => {
+    const n = names(r);
+    if (q && n.includes(q)) return 2;
+    if (q && n.some(t => t.startsWith(q) || (q.startsWith(t) && t.length>=4))) return 1;
+    return 0;
+  };
+  return items.filter(r => !sameCatalog(r, row.match)).map((r,i)=>({r,i,s:score(r)})).sort((a,b)=>b.s-a.s || a.i-b.i).slice(0,5).map(x=>x.r);
+}
+function applyBulkPick(row, item){
+  row.match = item || null;
+  row.error = '';
+  if (!row.match){ row.checked = false; return; }
+  const key = catalogKey(row.match);
+  const dup = bulkRows.some(other => other!==row && !other.removed && other.checked && other.match && catalogKey(other.match)===key);
+  row.checked = !libraryHit(row.match) && !dup;
+}
 function addBulkTitles(){
   const st = $('#bulkStatus').value;
   const lines = $('#bulkText').value.split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
+  if (!lines.length){ toast('Paste one title per line'); return; }
+  const epoch = ++bulkEpoch;
+  openSheet(`
+    <h2>Looking up titles</h2>
+    <p class="muted small">Checking the catalogue. Nothing is saved yet.</p>
+    <p id="bulkLookupMsg" aria-live="polite"></p>
+    <div class="spin"></div>
+  `, {onDismiss(){ if (bulkEpoch===epoch) bulkEpoch++; }});
+  runBulkLookup(lines, st, epoch);
+}
+async function runBulkLookup(lines, st, epoch){
+  const rows = [];
+  for (let i=0;i<lines.length;i++){
+    if (bulkEpoch!==epoch) return;
+    const msg = $('#bulkLookupMsg');
+    if (msg) msg.textContent = `Looking up ${i+1} of ${lines.length}: ${lines[i]}`;
+    if (i>0){
+      await sleep(bulkGap());
+      if (bulkEpoch!==epoch) return;
+    }
+    try {
+      const {items} = await catalogSearch(lines[i], 8);
+      if (bulkEpoch!==epoch) return;
+      const list = items || [];
+      rows.push(makeBulkRow(lines[i], list, list.length ? bestMatch(lines[i], list) : null, ''));
+    } catch(err){
+      console.warn(err);
+      if (bulkEpoch!==epoch) return;
+      const offline = navigator.onLine===false;
+      const why = offline ? 'Offline' : ((err && err.message) || 'Lookup failed');
+      rows.push(makeBulkRow(lines[i], [], null, why));
+      if (offline){
+        for (let j=i+1;j<lines.length;j++) rows.push(makeBulkRow(lines[j], [], null, 'Offline'));
+        toast('Offline — nothing is saved yet');
+        break;
+      }
+    }
+  }
+  if (bulkEpoch!==epoch) return;
+  settleBulkChecks(rows);
+  bulkRows = rows;
+  bulkStatus = st;
+  openBulkReview(epoch);
+}
+function bulkSearchField(i, row){
+  return `<div class="bulk-search">
+    <input class="input" data-draft="${i}" value="${esc(row.draft)}" aria-label="Edit title" enterkeyhint="search">
+    <button type="button" class="btn" data-research="${i}">Search</button>
+  </div>`;
+}
+function bulkAltsHTML(i, row){
+  const alts = bulkAlternatives(row);
+  const list = alts.length
+    ? `<p class="muted small">Other results from this search. Tap one to use it.</p>` + alts.map(r => resultHTML(r, row.items.indexOf(r), true, true)).join('')
+    : `<p class="muted small">No other results from this search.</p>`;
+  return `<div class="bulk-alts">${list}<p class="muted small">Or search again</p>${bulkSearchField(i, row)}</div>`;
+}
+function renderBulkList(){
+  const list = $('#bulkReviewList');
+  if (!list) return;
+  const order = bulkRows.map((r,i)=>({r,i})).sort((a,b)=>{
+    const rank = row => !row.match ? 0 : (libraryHit(row.match) ? 1 : 2);
+    return rank(a.r)-rank(b.r) || a.i-b.i;
+  });
+  list.innerHTML = order.map(({r,i})=>{
+    if (r.removed){
+      return `<div class="bulk-row out" data-i="${i}">
+        <div class="bulk-top">
+          <div class="bulk-main"><div class="bulk-query">You typed “${esc(r.query)}”</div><div class="muted small">Removed from this batch</div></div>
+          <button type="button" class="btn" data-undo="${i}">Undo</button>
+        </div>
+      </div>`;
+    }
+    const flags = [];
+    if (!r.match) flags.push('<span class="bulk-flag bad">No match found</span>');
+    if (r.match && libraryHit(r.match)) flags.push('<span class="bulk-flag">Already in library</span>');
+    else if (!r.match && library.some(e => norm(e.title)===norm(r.query))) flags.push('<span class="bulk-flag">Already in library</span>');
+    else if (r.match && blockingEarlier(r)) flags.push('<span class="bulk-flag">Already in this list</span>');
+    const blocked = !r.match || !!(r.match && libraryHit(r.match)) || blockingEarlier(r);
+    const includeLabel = r.match ? r.match.title : r.query;
+    const check = `<label class="bulk-check"><input type="checkbox" data-check="${i}" ${r.checked?'checked':''} ${blocked?'disabled':''} aria-label="Include ${esc(includeLabel)}"></label>`;
+    if (r.searching){
+      return `<div class="bulk-row" data-i="${i}">
+        <div class="bulk-top">${check}<div class="bulk-main"><div class="bulk-query">You typed “${esc(r.query)}”</div><div class="spin"></div><p class="muted small">Searching…</p></div>
+        <button type="button" class="bulk-x" data-remove="${i}" aria-label="Remove"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      </div>`;
+    }
+    const xbtn = `<button type="button" class="bulk-x" data-remove="${i}" aria-label="Remove"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+    const match = r.match ? `<div class="bulk-thumb">${posterHTML(r.match, 'poster', true)}</div>
+      <div class="bulk-main">
+        <div class="bulk-query">You typed “${esc(r.query)}”</div>
+        ${flags.join('')}
+        <div class="bulk-title">${esc(r.match.title)}</div>
+        <div class="muted small">${esc(r.match.year||'—')} · ${esc(r.match.type||'Series')}${formatTag(r.match)}</div>
+        <div class="muted small">${esc(bulkCounts(r.match))}</div>
+        <div class="muted small">${esc(bulkAuthors(r.match))}</div>
+        ${r.error?`<div class="muted small">${esc(r.error)}</div>`:''}
+        <div class="bulk-actions"><button type="button" class="btn small" data-wrong="${i}" aria-expanded="${r.altsOpen?'true':'false'}">Wrong match?</button></div>
+      </div>` : `<div class="bulk-main">
+        <div class="bulk-query">You typed “${esc(r.query)}”</div>
+        ${flags.join('')}
+        ${r.error?`<div class="muted small">${esc(r.error)}</div>`:''}
+        ${bulkSearchField(i, r)}
+      </div>`;
+    const alts = r.match && r.altsOpen ? bulkAltsHTML(i, r) : '';
+    return `<div class="bulk-row" data-i="${i}"><div class="bulk-top">${check}${match}${xbtn}</div>${alts}</div>`;
+  }).join('');
+  const btn = $('#bulkReviewAdd');
+  if (btn){
+    const n = bulkAddCount();
+    btn.textContent = `Add ${n} to library`;
+    btn.disabled = n===0;
+  }
+}
+function openBulkReview(epoch){
+  const label = STATUS_LABEL[bulkStatus] || bulkStatus;
+  openSheet(`
+    <h2>Review matches</h2>
+    <p class="muted small">Nothing is saved until you add them. New titles are saved as ${esc(label)}.</p>
+    <div id="bulkReviewList"></div>
+  `, {
+    footer: `<button type="button" class="btn" id="bulkReviewCancel">Cancel</button><button type="button" class="btn primary grow" id="bulkReviewAdd">Add 0 to library</button>`,
+    onDismiss(){ if (bulkEpoch===epoch) bulkEpoch++; }
+  });
+  $('#bulkReviewCancel').onclick = closeSheet;
+  $('#bulkReviewAdd').onclick = confirmBulkReview;
+  const list = $('#bulkReviewList');
+  list.addEventListener('click', onBulkReviewClick);
+  list.addEventListener('change', onBulkReviewChange);
+  list.addEventListener('input', onBulkReviewInput);
+  list.addEventListener('keydown', onBulkReviewKey);
+  renderBulkList();
+}
+function onBulkReviewClick(ev){
+  const rm = ev.target.closest('[data-remove]');
+  if (rm){ bulkRows[+rm.dataset.remove].removed = true; renderBulkList(); return; }
+  const un = ev.target.closest('[data-undo]');
+  if (un){ bulkRows[+un.dataset.undo].removed = false; renderBulkList(); return; }
+  const wrong = ev.target.closest('[data-wrong]');
+  if (wrong){ const row = bulkRows[+wrong.dataset.wrong]; row.altsOpen = !row.altsOpen; renderBulkList(); return; }
+  const alt = ev.target.closest('.bulk-alts [data-ri]');
+  if (alt){
+    const row = bulkRows[+alt.closest('.bulk-row').dataset.i];
+    const item = row && row.items[+alt.dataset.ri];
+    if (!row || !item) return;
+    applyBulkPick(row, item);
+    row.altsOpen = false;
+    renderBulkList();
+    return;
+  }
+  const again = ev.target.closest('[data-research]');
+  if (again){ researchBulkRow(+again.dataset.research); }
+}
+function onBulkReviewChange(ev){
+  const box = ev.target.closest('[data-check]');
+  if (!box) return;
+  const row = bulkRows[+box.dataset.check];
+  if (!row || !row.match || libraryHit(row.match) || blockingEarlier(row)){ box.checked = false; row.checked = false; return; }
+  row.checked = box.checked;
+  renderBulkList();
+}
+function onBulkReviewInput(ev){
+  const input = ev.target.closest('[data-draft]');
+  if (input) bulkRows[+input.dataset.draft].draft = input.value;
+}
+function onBulkReviewKey(ev){
+  const input = ev.target.closest('[data-draft]');
+  if (!input || ev.key!=='Enter') return;
+  ev.preventDefault();
+  researchBulkRow(+input.dataset.draft);
+}
+async function researchBulkRow(i){
+  const row = bulkRows[i];
+  if (!row || row.removed) return;
+  const q = String(row.draft||'').replace(/\s+/g,' ').trim();
+  if (!q){ toast('Type a title to search'); return; }
+  const epoch = bulkEpoch;
+  const seq = ++row.seq;
+  row.searching = true;
+  renderBulkList();
+  try {
+    const {items} = await catalogSearch(q, 8);
+    if (epoch!==bulkEpoch || row.seq!==seq) return;
+    row.query = q;
+    row.draft = q;
+    row.items = items || [];
+    row.match = row.items.length ? bestMatch(q, row.items) : null;
+    row.error = row.match ? '' : '';
+    applyBulkPick(row, row.match);
+    row.altsOpen = false;
+  } catch(err){
+    console.warn(err);
+    if (epoch!==bulkEpoch || row.seq!==seq) return;
+    row.error = (err && err.message) || 'Search failed';
+  }
+  if (epoch!==bulkEpoch || row.seq!==seq) return;
+  row.searching = false;
+  renderBulkList();
+}
+function confirmBulkReview(){
+  if (bulkSaving) return;
+  const picks = bulkRows.filter(bulkWillAdd);
+  if (!picks.length){ toast('Nothing to add'); return; }
+  bulkSaving = true;
+  const st = bulkStatus;
   let added = 0;
-  for (const t of lines){ if (library.some(e=>norm(e.title)===norm(t))) continue; library.push(sanitizeEntry({title:t, status:st, matched:false})); added++; }
-  save(); $('#bulkText').value=''; renderAll(); toast(`Added ${added} title${added===1?'':'s'}. Matching covers…`);
-  if (added) matchAll();
+  for (const row of picks){
+    const before = library.length;
+    addFromCatalog(row.match, st);
+    if (library.length>before) added++;
+  }
+  bulkRows = [];
+  closeSheet();
+  bulkSaving = false;
+  renderAll();
+  toast(added ? `Added ${added} title${added===1?'':'s'}` : 'Nothing added');
 }
 function setMatchProgress(text){
   const main = $('#matchProgress');
