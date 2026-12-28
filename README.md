@@ -62,7 +62,7 @@ Everything is in this browser's `localStorage`:
 - `mangaLog.sync.lastAt` — last successful sync
 - `mangaLog.sync.error` — last sync error, cleared after a success
 
-The service worker caches `mangalog-shell-v6` (the app shell) and `mangalog-art-v1` (covers). It does not cache `api.github.com` or `gist.githubusercontent.com`. Those names are not Anime Log's (`animeLog.v1`, `animelog-shell-v3`). Both apps can be installed on `julianleal72.github.io` without sharing a library. Manga Log never deletes Anime Log's caches.
+The service worker caches `mangalog-shell-v7` (the app shell) and `mangalog-art-v1` (covers). It does not cache `api.github.com` or `gist.githubusercontent.com`. Those names are not Anime Log's (`animeLog.v1`, `animelog-shell-v3`). Both apps can be installed on `julianleal72.github.io` without sharing a library. Manga Log never deletes Anime Log's caches.
 
 Export a JSON backup now and then and keep it in iCloud Drive or Files. CSV opens in a spreadsheet. Import accepts this app's own JSON (`{ "app": "Manga Log", "items": [ … ] }`) and its own CSV.
 
@@ -70,7 +70,7 @@ CSV columns: `title`, `titleEnglish`, `titleJapanese`, `year`, `startDate`, `typ
 
 `type` is Series or One-shot. `format` is the raw publication (Manga, Manhwa, Light Novel, …). `chapters` and `volumes` are totals and may be empty. `authors` is stored on each entry (up to eight names). Entries saved earlier without authors, but with a MyAnimeList or AniList id, are filled in quietly from the catalogue, one request at a time under the 120 per minute limit, and then saved so the next sync includes them.
 
-Sort **Author: A–Z** uses the first author's surname (or the name as stored, when it is a single word). Titles with no author stay at the bottom. The library search box matches those names as well as titles.
+Sort **Author: A–Z** and **Author: Z–A** use the first author's surname (or the name as stored, when it is a single word). Titles with no author stay at the bottom in both directions, and titles with the same author are ordered A–Z. The library search box matches those names as well as titles.
 
 ## Sync
 

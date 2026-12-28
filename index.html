@@ -203,6 +203,7 @@ textarea.input{min-height:90px;resize:vertical}
         <option value="title_asc">Title: A–Z</option>
         <option value="title_desc">Title: Z–A</option>
         <option value="author_asc">Author: A–Z</option>
+        <option value="author_desc">Author: Z–A</option>
         <option value="type_asc">Format</option>
         <option value="ch_asc">Chapters: fewest</option>
         <option value="ch_desc">Chapters: most</option>
@@ -864,6 +865,7 @@ function sorted(list){
     release_asc:(x,y)=> nullsLast(sortKeyRelease(x)||null, sortKeyRelease(y)||null, 1) || t(x,y),
     title_asc:t, title_desc:(x,y)=>t(y,x),
     author_asc:(x,y)=> nullsLast(authorSortKey(x), authorSortKey(y), 1) || t(x,y),
+    author_desc:(x,y)=> nullsLast(authorSortKey(x), authorSortKey(y), -1) || t(x,y),
     type_asc:(x,y)=> (typeIdx(x.type)-typeIdx(y.type)) || t(x,y),
     ch_asc:(x,y)=> nullsLast(x.chapters,y.chapters,1) || t(x,y),
     ch_desc:(x,y)=> nullsLast(x.chapters,y.chapters,-1) || t(x,y),
