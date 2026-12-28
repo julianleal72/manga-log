@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101418">
+<meta name="theme-color" content="#070b08">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11,24 +11,39 @@
 <title>Manga Log</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-180.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23086c80'/%3E%3Crect x='12' y='12' width='18' height='16' rx='3' fill='white'/%3E%3Crect x='34' y='12' width='18' height='16' rx='3' fill='white'/%3E%3Crect x='12' y='32' width='40' height='20' rx='3' fill='white'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235ae888%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%230a2414%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Cpath%20d%3D%22M14%2027c6-7%2014-8%2018-3%204-5%2012-4%2018%203v15c-6-4-12-4-18-1-6-3-12-3-18%201z%22%20fill%3D%22%2307180f%22%2F%3E%3Cpath%20d%3D%22M16%2025c5-6%2011-6%2015-3v15c-5-3-10-2-15%202z%22%20fill%3D%22%23f6fff8%22%2F%3E%3Cpath%20d%3D%22M48%2025c-5-6-11-6-15-3v15c5-3%2010-2%2015%202z%22%20fill%3D%22%23d5f3e1%22%2F%3E%3Cpath%20d%3D%22M32%2022v16%22%20stroke%3D%22%230b2616%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E" type="image/svg+xml">
+<link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
 <style>
 :root{
-  --bg:#101418; --bg2:#182026; --card:#212a32; --line:#31404a; --text:#f3f6f4; --muted:#9aaba8;
-  --accent:#e85d2c; --accent2:#1aa6b8; --ok:#3ecf8e; --warn:#f5b84b; --bad:#ff6b6b;
+  --bg:#070b08; --bg2:#101812; --card:#162018; --line:#2c4034; --text:#f4faf6; --muted:#b7c9be;
+  --accent:#4ee08a; --accent2:#1f9d55; --ink:#04140a; --ok:#3ecf8e; --warn:#f5b84b; --bad:#ff7b7b;
+  --page:radial-gradient(980px 460px at 0% -8%, rgba(80,220,130,.22), transparent 58%), radial-gradient(720px 420px at 100% 0%, rgba(0,0,0,.72), transparent 52%), linear-gradient(165deg, #12301c 0%, #070b08 42%, #030403 100%);
+  --chrome:linear-gradient(180deg, rgba(78,224,138,.16), transparent 72%), color-mix(in srgb, var(--bg) 84%, transparent);
+  --btn:linear-gradient(145deg, #e9ffef 0%, #5aeb90 42%, #2bb86a 100%);
   --radius:16px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
-  --s-reading:#4aa8ff; --s-completed:#3ecf8e; --s-plan:#a49cb8; --s-on_hold:#f5b84b; --s-dropped:#ff6b6b;
+  --s-reading:#7eb6ff; --s-completed:#3ecf8e; --s-plan:#c4bdd4; --s-on_hold:#f5b84b; --s-dropped:#ff7b7b;
 }
 @media (prefers-color-scheme: light){
-  :root.auto{--bg:#f4f7f6;--bg2:#ffffff;--card:#ffffff;--line:#dce6e4;--text:#14201c;--muted:#5d6f6c;}
+  :root.auto{
+    --bg:#eef5f0; --bg2:#ffffff; --card:#ffffff; --line:#c5d8cc; --text:#0c1410; --muted:#3d5248;
+    --accent:#0c6e36; --accent2:#148246; --ink:#04140a;
+    --page:radial-gradient(900px 420px at 0% -10%, rgba(46,160,90,.18), transparent 56%), linear-gradient(180deg, #f7fbf8 0%, #e7f2eb 100%);
+    --chrome:linear-gradient(180deg, rgba(20,130,70,.12), transparent 72%), color-mix(in srgb, var(--bg) 88%, transparent);
+  }
 }
-:root.light{--bg:#f4f7f6;--bg2:#ffffff;--card:#ffffff;--line:#dce6e4;--text:#14201c;--muted:#5d6f6c;}
+:root.light{
+  --bg:#eef5f0; --bg2:#ffffff; --card:#ffffff; --line:#c5d8cc; --text:#0c1410; --muted:#3d5248;
+  --accent:#0c6e36; --accent2:#148246; --ink:#04140a;
+  --page:radial-gradient(900px 420px at 0% -10%, rgba(46,160,90,.18), transparent 56%), linear-gradient(180deg, #f7fbf8 0%, #e7f2eb 100%);
+  --chrome:linear-gradient(180deg, rgba(20,130,70,.12), transparent 72%), color-mix(in srgb, var(--bg) 88%, transparent);
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body{background:var(--page);background-attachment:fixed}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--accent)}
-header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:calc(var(--safe-t) + 10px) 16px 8px;border-bottom:1px solid var(--line)}
+header.top{position:sticky;top:0;z-index:20;background:var(--chrome);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:calc(var(--safe-t) + 10px) 16px 8px;border-bottom:1px solid var(--line)}
 .row{display:flex;align-items:center;gap:8px}
 .grow{flex:1;min-width:0}
 h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.02em}
@@ -36,23 +51,33 @@ h2{font-size:20px;margin:0 0 10px}
 h3{font-size:15px;margin:16px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .iconbtn{background:var(--card);border:1px solid var(--line);border-radius:12px;height:38px;min-width:38px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:600}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary{background:var(--btn);border-color:#2bb86a;color:var(--ink)}
 .btn.danger{color:var(--bad)}
 .btn:disabled{opacity:.5}
 .input{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none}
-.input:focus{border-color:var(--accent2)}
+.input::placeholder{color:var(--muted);opacity:1}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent)}
+.searchbox{position:relative;display:flex;align-items:center;min-width:0}
+.searchbox.grow{flex:1}
+.searchbox .input{min-height:44px}
+.searchbox.has-text .input{padding-right:48px}
+.searchbox .input::-webkit-search-cancel-button,.searchbox .input::-webkit-search-decoration,.searchbox .input::-webkit-search-results-button{-webkit-appearance:none;appearance:none;display:none}
+.search-x{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--muted);display:none;align-items:center;justify-content:center;padding:0}
+.searchbox.has-text .search-x{display:inline-flex}
+.search-x svg{width:18px;height:18px;display:block}
+.search-x:hover,.search-x:focus-visible{color:var(--text);background:color-mix(in srgb, var(--accent) 18%, transparent)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap}
-.chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.chip.on{background:var(--btn);color:var(--ink);border-color:#2bb86a}
 .chip .n{opacity:.6;margin-left:4px;font-weight:500}
 main{padding:12px 16px calc(90px + var(--safe-b));max-width:1100px;margin:0 auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;align-items:start}
 .bit{white-space:nowrap}
 @media (max-width:420px){.grid{grid-template-columns:repeat(2,1fr);gap:12px}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;position:relative;display:flex;flex-direction:column;text-align:left;padding:0}
-.poster{aspect-ratio:2/3;width:100%;object-fit:cover;background:linear-gradient(135deg,var(--accent2),var(--accent));display:block}
-.ph{aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--accent2),var(--accent));font-size:15px}
+.poster{aspect-ratio:2/3;width:100%;object-fit:cover;background:linear-gradient(160deg,#1f9d55,#07140c);display:block}
+.ph{aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-weight:800;color:#f4faf6;background:linear-gradient(160deg,#1f9d55,#07140c);font-size:15px}
 .card .meta{padding:8px 10px 10px}
 .card .t{font-weight:700;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card .s{color:var(--muted);font-size:12px;margin-top:3px}
@@ -77,7 +102,7 @@ main{padding:12px 16px calc(90px + var(--safe-b));max-width:1100px;margin:0 auto
 .list .meta{flex:1;display:flex;flex-direction:column;justify-content:center}
 .empty{text-align:center;color:var(--muted);padding:60px 20px}
 .empty b{display:block;color:var(--text);font-size:18px;margin-bottom:6px}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;justify-content:space-around;background:color-mix(in srgb,var(--bg2) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 0 calc(6px + var(--safe-b))}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;justify-content:space-around;background:var(--chrome);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 0 calc(6px + var(--safe-b))}
 nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);padding:4px 14px;font-weight:600}
 nav.tabs button.on{color:var(--accent)}
 nav.tabs svg{width:24px;height:24px}
@@ -149,7 +174,7 @@ nav.tabs svg{width:24px;height:24px}
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
 .sheet-bg.open ~ .toast{bottom:auto;top:calc(var(--safe-t) + 64px)}
-.fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:31;width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:30px;box-shadow:0 8px 24px rgba(232,93,44,.45)}
+.fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:31;width:56px;height:56px;border-radius:50%;border:0;background:var(--btn);color:var(--ink);font-size:30px;box-shadow:0 8px 24px rgba(23,138,72,.45)}
 .hidden{display:none!important}
 label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}
 textarea.input{min-height:90px;resize:vertical}
@@ -166,7 +191,10 @@ textarea.input{min-height:90px;resize:vertical}
   </div>
   <div id="libControls">
     <div class="row" style="margin-top:8px">
-      <input class="input grow" id="q" type="search" placeholder="Search titles or authors…" autocomplete="off">
+      <div class="searchbox grow">
+        <input class="input" id="q" type="search" placeholder="Search titles or authors…" autocomplete="off" enterkeyhint="search">
+        <button type="button" class="search-x" hidden aria-label="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+      </div>
       <select class="input" id="sort" style="width:auto;max-width:46%" aria-label="Sort">
         <option value="added_desc">Recently added</option>
         <option value="updated_desc">Recently updated</option>
@@ -193,7 +221,10 @@ textarea.input{min-height:90px;resize:vertical}
 
   <section id="view-add" class="hidden">
     <div class="row">
-      <input class="input grow" id="aq" type="search" placeholder="Search by title or author (e.g. Berserk, Inoue)…" autocomplete="off" enterkeyhint="search">
+      <div class="searchbox grow">
+        <input class="input" id="aq" type="search" placeholder="Search by title or author (e.g. Berserk, Inoue)…" autocomplete="off" enterkeyhint="search">
+        <button type="button" class="search-x" hidden aria-label="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+      </div>
     </div>
     <div class="row small muted" style="margin:8px 2px 12px;justify-content:space-between;flex-wrap:wrap;gap:8px">
       <span id="srcLabel" class="grow"></span>
@@ -305,6 +336,46 @@ let syncPushTimer = null;
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
+function wireSearchClear(input, onClear){
+  if (!input || input.dataset.clearBound) return;
+  input.dataset.clearBound = '1';
+  let box = input.closest('.searchbox');
+  if (!box){
+    box = document.createElement('div');
+    box.className = 'searchbox' + (input.classList.contains('grow') ? ' grow' : '');
+    input.classList.remove('grow');
+    input.parentNode.insertBefore(box, input);
+    box.appendChild(input);
+  }
+  let btn = box.querySelector(':scope > .search-x');
+  if (!btn){
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'search-x';
+    btn.setAttribute('aria-label', 'Clear search');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+    box.appendChild(btn);
+  }
+  const sync = () => {
+    const on = input.value.length > 0;
+    box.classList.toggle('has-text', on);
+    btn.hidden = !on;
+  };
+  sync();
+  input.addEventListener('input', sync);
+  const clear = () => {
+    input.value = '';
+    sync();
+    input.focus({preventScroll:true});
+    if (onClear) onClear(input);
+    else input.dispatchEvent(new Event('input', {bubbles:true}));
+  };
+  // Mouse: keep the field focused. Touch: preventDefault on touchstart stops the
+  // keyboard from dismissing, and on iOS that also swallows the later click.
+  btn.addEventListener('mousedown', ev => { if (ev.button === 0) ev.preventDefault(); });
+  btn.addEventListener('touchstart', ev => { ev.preventDefault(); clear(); }, {passive:false});
+  btn.addEventListener('click', clear);
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
 const norm = s => String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/^(the|a|an)\s+/,'').replace(/,\s*(the|a|an)$/,'').replace(/[^a-z0-9]+/g,'');
@@ -1210,15 +1281,21 @@ async function openAddSheet(r, idx){
 }
 
 async function openRematch(e){
-  openSheet(`<h2>Match “${esc(e.title)}”</h2><input class="input" id="rmq" value="${esc(e.title)}"><div id="rmres"><div class="spin"></div></div>`);
+  openSheet(`<h2>Match “${esc(e.title)}”</h2><input class="input" id="rmq" type="search" value="${esc(e.title)}" placeholder="Search the catalogue…" autocomplete="off" enterkeyhint="search"><div id="rmres"><div class="spin"></div></div>`);
+  let seq = 0;
   const run = async () => {
+    const q = $('#rmq').value.trim();
+    const mine = ++seq;
+    if (!q){ $('#rmres').innerHTML = '<p class="muted">Type a title to search.</p>'; return; }
     $('#rmres').innerHTML='<div class="spin"></div>';
     try{
-      const {items} = await catalogSearch($('#rmq').value.trim(), 12);
+      const {items} = await catalogSearch(q, 12);
+      if (mine!==seq) return;
       $('#rmres').innerHTML = items.length ? items.map((r,i)=>resultHTML(r,i,false)).join('') : '<p class="muted">No results.</p>';
       $('#rmres').querySelectorAll('[data-ri]').forEach(b=>b.onclick=()=>{ applyMatch(e, items[+b.dataset.ri]); save(); renderLibrary(); openDetail(e.id); toast('Matched ✓'); });
-    } catch(err){ $('#rmres').innerHTML = `<p class="muted">Couldn't reach the catalogue (${esc(err.message)}). Check your connection.</p>`; }
+    } catch(err){ if (mine!==seq) return; $('#rmres').innerHTML = `<p class="muted">Couldn't reach the catalogue (${esc(err.message)}). Check your connection.</p>`; }
   };
+  wireSearchClear($('#rmq'), () => { seq++; const box = $('#rmres'); if (box) box.innerHTML = '<p class="muted">Type a title to search.</p>'; });
   $('#rmq').addEventListener('keydown', ev=>{ if(ev.key==='Enter') run(); });
   $('#rmq').addEventListener('input', debounce(run, 500));
   run();
@@ -1307,9 +1384,19 @@ function renderResults(items, src){
   $('#results').innerHTML = items.map((r,i)=>resultHTML(r,i)).join('');
 }
 $('#results').addEventListener('click', ev=>{ const b = ev.target.closest('[data-ri]'); if (b) openAddSheet(lastResults[+b.dataset.ri], +b.dataset.ri); });
+const ADD_EMPTY = `<div class="empty"><b>Find a manga</b>Search by title or author, then tap a result to add it with its cover, year, format and chapter count.</div>`;
+function resetAddSearch(){
+  searchSeq++;
+  lastResults = [];
+  lastSrc = '';
+  const label = $('#srcLabel');
+  if (label) label.textContent = '';
+  const box = $('#results');
+  if (box) box.innerHTML = ADD_EMPTY;
+}
 async function doSearch(){
   const q = $('#aq').value.trim(); const seq = ++searchSeq;
-  if (q.length<2){ return; }
+  if (q.length<2){ lastResults = []; lastSrc = ''; $('#srcLabel').textContent = ''; $('#results').innerHTML = ADD_EMPTY; return; }
   $('#results').innerHTML = '<div class="spin"></div>';
   try{
     const {items, src} = await catalogSearch(q, 20, {author:true, isCurrent:()=>seq===searchSeq});
@@ -1624,6 +1711,7 @@ function renderBulkList(){
     const alts = r.match && r.altsOpen ? bulkAltsHTML(i, r) : '';
     return `<div class="bulk-row" data-i="${i}"><div class="bulk-top">${check}${match}${xbtn}</div>${alts}</div>`;
   }).join('');
+  list.querySelectorAll('input[data-draft]').forEach(input => wireSearchClear(input));
   const btn = $('#bulkReviewAdd');
   if (btn){
     const n = bulkAddCount();
@@ -1782,7 +1870,18 @@ $('#matchAllBtn').onclick = () => { library.forEach(e=>{ e.noMatch=false; }); ma
 $('#stopMatchBtn').onclick = () => { stopMatching = true; };
 
 /* ======================= Settings ======================= */
-function applyTheme(){ const r=document.documentElement; r.classList.remove('auto','light','dark'); r.classList.add(prefs.theme); }
+function themeIsLight(){
+  if (prefs.theme==='light') return true;
+  if (prefs.theme==='dark') return false;
+  return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+}
+function applyTheme(){
+  const r=document.documentElement;
+  r.classList.remove('auto','light','dark');
+  r.classList.add(prefs.theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', themeIsLight() ? '#eef5f0' : '#070b08');
+}
 function renderSettings(){
   $('#srcSel').value = prefs.source;
   $$('#themeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v===prefs.theme));
@@ -1815,6 +1914,8 @@ $('#fab').onclick=()=>show('add');
 $('#layoutBtn').onclick=()=>{ prefs.view = prefs.view==='list'?'grid':'list'; savePrefs(); renderLibrary(); };
 $('#sort').onchange=()=>{ prefs.sort=$('#sort').value; savePrefs(); renderLibrary(); };
 $('#q').addEventListener('input', debounce(renderLibrary, 150));
+wireSearchClear($('#q'), () => renderLibrary());
+wireSearchClear($('#aq'), resetAddSearch);
 $('#statusChips').addEventListener('click', ev=>{ const b=ev.target.closest('[data-status]'); if(!b) return; prefs.status=b.dataset.status; savePrefs(); renderLibrary(); });
 $('#typeChips').addEventListener('click', ev=>{ const b=ev.target.closest('[data-type]'); if(!b) return; prefs.type=b.dataset.type; savePrefs(); renderLibrary(); });
 $('#libList').addEventListener('click', ev=>{
@@ -2197,6 +2298,7 @@ renderSyncStatus();
 
 /* ======================= Boot ======================= */
 load(); applyTheme();
+if (window.matchMedia) window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (prefs.theme==='auto') applyTheme(); });
 $('#sort').value = prefs.sort;
 show('library');
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
